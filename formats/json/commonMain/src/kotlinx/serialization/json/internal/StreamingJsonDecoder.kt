@@ -315,6 +315,8 @@ internal open class StreamingJsonDecoder(
     }
 
     override fun decodeDouble(): Double {
+        val simple = lexer.tryConsumeSimpleDouble()
+        if (!simple.isNaN()) return simple
         val result = lexer.parseString("double") { toDouble() }
         val specialFp = json.configuration.allowSpecialFloatingPointValues
         if (specialFp || result.isFinite()) return result

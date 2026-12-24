@@ -12,6 +12,13 @@ internal fun StringJsonLexer(json: Json, source: String) =
     else
         StringJsonLexerWithComments(source, json.configuration)
 
+private const val MAX_EXACT_MANTISSA = 1L shl 53
+
+private val EXACT_POWERS_OF_TEN = doubleArrayOf(
+    1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11,
+    1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22
+)
+
 @Suppress("unused")
 internal open class StringJsonLexer(
     override val source: String,
@@ -173,6 +180,51 @@ internal open class StringJsonLexer(
             if (c == STRING_ESC) return -1
         }
         return -1
+    }
+
+    /*
+     * If both the digits and the power of ten are exactly representable as doubles, a single multiplication or division
+     * gives the correctly rounded result (W. D. Clinger, 1990), the same one as 'String.toDouble()'.
+     */
+    override fun tryConsumeSimpleDouble(): Double {
+        var current = skipWhitespaces()
+        if (current == -1 || peekedString != null) return Double.NaN
+        val source = source
+        val length = source.length
+        val isNegative = current < length && source[current] == '-'
+        if (isNegative) ++current
+
+        var mantissa = 0L
+        val start = current
+        while (current < length) {
+            val digit = source[current] - '0'
+            if (digit !in 0..9) break
+            if (mantissa > MAX_EXACT_MANTISSA) return Double.NaN
+            mantissa = mantissa * 10 + digit
+            ++current
+        }
+        if (current == start) return Double.NaN
+
+        var fractionDigits = 0
+        if (current < length && source[current] == '.') {
+            val fractionStart = ++current
+            while (current < length) {
+                val digit = source[current] - '0'
+                if (digit !in 0..9) break
+                if (mantissa > MAX_EXACT_MANTISSA) return Double.NaN
+                mantissa = mantissa * 10 + digit
+                ++current
+            }
+            fractionDigits = current - fractionStart
+            if (fractionDigits == 0) return Double.NaN
+        }
+        // An exponent, a suffix, or something malformed
+        if (current < length && charToTokenClass(source[current]) == TC_OTHER) return Double.NaN
+        if (mantissa > MAX_EXACT_MANTISSA || fractionDigits >= EXACT_POWERS_OF_TEN.size) return Double.NaN
+
+        currentPosition = current
+        val result = mantissa.toDouble() / EXACT_POWERS_OF_TEN[fractionDigits]
+        return if (isNegative) -result else result
     }
 
     override fun peekLeadingMatchingValue(keyToMatch: String, isLenient: Boolean): String? {

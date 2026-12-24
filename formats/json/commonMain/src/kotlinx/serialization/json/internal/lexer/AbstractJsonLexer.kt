@@ -586,6 +586,12 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
         throw decodingExceptionOf(message, position, path.getPath(), hint, source)
     }
 
+    /*
+     * Consumes a number and returns it if it is a plain unquoted decimal that can be converted exactly
+     * without a full floating-point parser. Otherwise, consumes nothing and returns NaN.
+     */
+    open fun tryConsumeSimpleDouble(): Double = Double.NaN
+
     fun consumeNumericLiteral(): Long {
         /*
          * This is an optimized (~40% for numbers) version of consumeString().toLong()
