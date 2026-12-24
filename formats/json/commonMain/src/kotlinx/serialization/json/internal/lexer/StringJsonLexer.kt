@@ -114,6 +114,67 @@ internal open class StringJsonLexer(
         (if (isLenient) consumeStringLenient() else consumeString()).chunked(BATCH_SIZE).forEach(consumeChunk)
     }
 
+    /*
+     * Skips an element without materializing its strings and literals and without boxing the stack of brackets.
+     * Everything unusual (escape sequences, malformed or very deeply nested input) is left to 'skipElementByTokens',
+     * which starts over from the beginning of the element, so the outcome and error messages are the same.
+     */
+    override fun skipElement(allowLenientStrings: Boolean) {
+        val start = skipWhitespaces()
+        val end = if (allowLenientStrings || peekedString != null) -1 else endOfElement(start)
+        if (end == -1) skipElementByTokens(allowLenientStrings) else currentPosition = end
+    }
+
+    // Position after the element that starts at 'start', or -1 if it has to be processed token by token
+    private fun endOfElement(start: Int): Int {
+        val source = source
+        val length = source.length
+        if (start == -1 || start >= length) return -1
+        var position = start
+        when (source[start]) {
+            BEGIN_LIST, BEGIN_OBJ -> {}
+            STRING -> return endOfSimpleString(start)
+            else -> {
+                while (position < length && charToTokenClass(source[position]) == TC_OTHER) ++position
+                return if (position == start) -1 else position
+            }
+        }
+        var brackets = 0L // one bit per open bracket, the innermost is the lowest: 1 for '{', 0 for '['
+        var depth = 0
+        while (position < length) {
+            when (source[position]) {
+                STRING -> {
+                    position = endOfSimpleString(position)
+                    if (position == -1) return -1
+                    continue
+                }
+                BEGIN_LIST, BEGIN_OBJ -> {
+                    if (depth == Long.SIZE_BITS) return -1
+                    brackets = (brackets shl 1) or (if (source[position] == BEGIN_OBJ) 1L else 0L)
+                    ++depth
+                }
+                END_LIST, END_OBJ -> {
+                    if ((brackets and 1L == 1L) != (source[position] == END_OBJ)) return -1
+                    brackets = brackets ushr 1
+                    if (--depth == 0) return position + 1
+                }
+            }
+            ++position
+        }
+        return -1
+    }
+
+    // Position after the closing quote, or -1 if there is none or if the string contains an escape sequence
+    private fun endOfSimpleString(openingQuote: Int): Int {
+        val source = source
+        for (i in openingQuote + 1 until source.length) {
+            val c = source[i]
+            if (c == STRING) return i + 1
+            if (c == STRING_ESC) return -1
+        }
+        return -1
+    }
+
     override fun peekLeadingMatchingValue(keyToMatch: String, isLenient: Boolean): String? {
         val positionSnapshot = currentPosition
         try {
