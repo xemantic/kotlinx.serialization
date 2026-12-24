@@ -311,6 +311,12 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
      */
     abstract fun consumeKeyString(): String
 
+    /*
+     * Consumes the quoted key and returns true if it is exactly [key], otherwise consumes nothing.
+     * May return false for a key that is equal, but is written with escape sequences.
+     */
+    open fun tryConsumeKey(key: String): Boolean = false
+
     private fun insideString(isLenient: Boolean, char: Char): Boolean = if (isLenient) {
         charToTokenClass(char) == TC_OTHER
     } else {
