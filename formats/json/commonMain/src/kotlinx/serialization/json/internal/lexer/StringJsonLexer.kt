@@ -227,6 +227,19 @@ internal open class StringJsonLexer(
         return if (isNegative) -result else result
     }
 
+    override fun tryConsumeKey(key: String): Boolean {
+        val source = source
+        val start = currentPosition + 1
+        val end = start + key.length
+        if (start == 0 || end >= source.length || source[start - 1] != STRING || source[end] != STRING) return false
+        for (i in key.indices) {
+            val c = key[i]
+            if (c != source[start + i] || c == STRING || c == STRING_ESC) return false
+        }
+        currentPosition = end + 1
+        return true
+    }
+
     override fun peekLeadingMatchingValue(keyToMatch: String, isLenient: Boolean): String? {
         val positionSnapshot = currentPosition
         try {
