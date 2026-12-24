@@ -197,7 +197,8 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
      * Peeked string for coerced enums.
      * If the value was picked, 'consumeString' will take it without scanning the source.
      */
-    private var peekedString: String? = null
+    protected var peekedString: String? = null
+        private set
     protected var escapedString = StringBuilder()
 
     // TODO consider replacing usages of this method in JsonParser with char overload
@@ -580,6 +581,12 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
     fun fail(message: String, position: Int = currentPosition, hint: String? = null): Nothing {
         throw decodingExceptionOf(message, position, path.getPath(), hint, source)
     }
+
+    /*
+     * Consumes a number and returns it if it is a plain unquoted decimal that can be converted exactly
+     * without a full floating-point parser. Otherwise, consumes nothing and returns NaN.
+     */
+    open fun tryConsumeSimpleDouble(): Double = Double.NaN
 
     fun consumeNumericLiteral(): Long {
         /*
