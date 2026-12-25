@@ -197,7 +197,8 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
      * Peeked string for coerced enums.
      * If the value was picked, 'consumeString' will take it without scanning the source.
      */
-    private var peekedString: String? = null
+    protected var peekedString: String? = null
+        private set
     protected var escapedString = StringBuilder()
 
     // TODO consider replacing usages of this method in JsonParser with char overload
@@ -528,7 +529,9 @@ internal abstract class AbstractJsonLexer(internal val configuration: JsonConfig
         }
     }
 
-    fun skipElement(allowLenientStrings: Boolean) {
+    open fun skipElement(allowLenientStrings: Boolean): Unit = skipElementByTokens(allowLenientStrings)
+
+    protected fun skipElementByTokens(allowLenientStrings: Boolean) {
         val tokenStack = mutableListOf<Byte>()
         var lastToken = peekNextToken()
         if (lastToken != TC_BEGIN_LIST && lastToken != TC_BEGIN_OBJ) {

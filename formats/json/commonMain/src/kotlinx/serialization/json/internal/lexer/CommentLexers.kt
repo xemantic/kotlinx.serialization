@@ -21,6 +21,9 @@ import kotlinx.serialization.json.JsonConfiguration
  */
 
 internal class StringJsonLexerWithComments(source: String, configuration: JsonConfiguration): StringJsonLexer(source, configuration) {
+    // Brackets and quotes inside comments do not count
+    override fun skipElement(allowLenientStrings: Boolean): Unit = skipElementByTokens(allowLenientStrings)
+
     override fun consumeNextToken(): Byte {
         val source = source
         val cpos = skipWhitespaces()
