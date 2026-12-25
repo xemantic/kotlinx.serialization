@@ -44,6 +44,7 @@ internal open class StreamingJsonDecoder(
     override val discriminator: String?
         get() = discriminatorHolder?.discriminatorToSkip
     private var currentIndex = -1
+    private var expectedIndex = 0 // Properties are usually in the order of declaration, so it is a guess of the next one
     private var discriminatorHolder: DiscriminatorHolder? = discriminatorHolder
     private val configuration = json.configuration
 
@@ -226,9 +227,13 @@ internal open class StreamingJsonDecoder(
         var hasComma = lexer.tryConsumeComma()
         while (lexer.canConsumeValue()) { // TODO: consider merging comma consumption and this check
             hasComma = false
-            val key = decodeStringKey()
+            val expected = expectedIndex
+            val isExpected = expected < descriptor.elementsCount && configuration.namingStrategy == null &&
+                    lexer.tryConsumeKey(descriptor.getElementName(expected))
+            val key = if (isExpected) descriptor.getElementName(expected) else decodeStringKey()
             lexer.consumeNextToken(COLON)
-            val index = descriptor.getJsonNameIndex(json, key)
+            val index = if (isExpected) expected else descriptor.getJsonNameIndex(json, key)
+            if (index != UNKNOWN_NAME) expectedIndex = index + 1
             val isUnknown = if (index != UNKNOWN_NAME) {
                 if (configuration.coerceInputValues && coerceInputValue(descriptor, index)) {
                     hasComma = lexer.tryConsumeComma()
