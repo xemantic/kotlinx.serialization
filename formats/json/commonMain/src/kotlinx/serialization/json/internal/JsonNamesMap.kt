@@ -79,8 +79,11 @@ internal fun SerialDescriptor.getJsonEncodedNames(json: Json): Set<String> {
     return if (strategy == null) jsonCachedSerialNames() else serializationNamesIndices(json, strategy).toSet()
 }
 
-internal fun SerialDescriptor.namingStrategy(json: Json) =
-    if (kind == StructureKind.CLASS) json.configuration.namingStrategy else null
+internal fun SerialDescriptor.namingStrategy(json: Json): JsonNamingStrategy? {
+    // Usually there is none, and then the kind doesn't have to be known
+    val strategy = json.configuration.namingStrategy ?: return null
+    return if (kind == StructureKind.CLASS) strategy else null
+}
 
 private fun SerialDescriptor.getJsonNameIndexSlowPath(json: Json, name: String): Int =
     json.deserializationNamesMap(this)[name] ?: CompositeDecoder.UNKNOWN_NAME
