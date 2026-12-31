@@ -8,6 +8,9 @@ and independent of the others, so that it can be proposed upstream alone.
 | `perf/json-skip-elements` | Unknown elements are skipped without creating strings |
 | `perf/json-plain-decimals` | Plain decimals are decoded without an intermediate string |
 | `perf/json-expected-key-first` | A key is compared with the next expected property first |
+| `perf/json-native-schema-cache` | Native: the cache of names belongs to the `Json` instance and is shared by all threads |
+| `perf/json-native-writer` | Native: output is collected in a `CharArray`, strings are copied as a whole |
+| `perf/json-naming-strategy-check` | The kind of a class is only looked at if there is a naming strategy |
 
 ## Rules
 
