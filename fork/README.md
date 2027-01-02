@@ -16,4 +16,5 @@ and independent of the others, so that it can be proposed upstream alone.
 
 - A fix goes to its topic branch first, and from there to `perf/integration` by a merge. Only `fork/` and resolved conflicts are changed here directly.
 - `fork/update.sh upstream dev` merges upstream into each topic, and all of them here. Published branches are never rebased.
+- `fork/status.sh upstream dev fork` tells which topics lack upstream changes, are missing here, or aren't pushed.
 - `git diff dev...perf/<topic>` is the change to propose. A topic that upstream has taken is deleted.
